@@ -17,24 +17,24 @@
 </style>
 </head>
 <body>
-<div id="hud"><div id="brand">MILES <span>MORALES</span></div><div id="target"></div><div id="status">Şehirde: <span id="swingState">Serbest</span></div><div id="help">W A S D — Hareket &nbsp; | &nbsp; SPACE — Zıpla<br>SHIFT — Hızlan &nbsp; | &nbsp; Sağ tık — Ağ at / tutun<br>Sol tık — Ağdan ayrıl &nbsp; | &nbsp; Mouse — Kamera</div>
+<div id="hud"><div id="brand">MILES <span>MORALES</span></div><div id="target"></div><div id="status">Şehirde: <span id="swingState">Serbest</span></div><div id="help">W A S D — Hareket &nbsp; | &nbsp; SPACE — Zıpla<br>SHIFT — Hızlan &nbsp; | &nbsp; Sol tık basılı tut — Ağ at / tutun<br>Bırak — Süzül &nbsp; | &nbsp; Mouse — Kamera</div>
 <div id="intro"><h1>MILES <span>MORALES</span></h1><p>New York sokaklarına çık. Binalara ağ at, şehirde sallan ve çatılardan uç.</p><button id="start">ŞEHRE GİR</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b6d0);scene.fog=new THREE.Fog(0x91b6d0,100,430);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b6d0);scene.fog=new THREE.Fog(0x91b6d0,180,1050);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xcce5ff,0x36404c,2));const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-80,140,60);sun.castShadow=true;scene.add(sun);
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.78});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x555b61));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(22,600),mat(0x242a31));road.rotation.x=-Math.PI/2;road.position.y=.01;scene.add(road);
-const sideRoad=new THREE.Mesh(new THREE.PlaneGeometry(600,22),mat(0x242a31));sideRoad.rotation.x=-Math.PI/2;sideRoad.position.y=.012;scene.add(sideRoad);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),mat(0x555b61));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(22,1200),mat(0x242a31));road.rotation.x=-Math.PI/2;road.position.y=.01;scene.add(road);
+const sideRoad=new THREE.Mesh(new THREE.PlaneGeometry(1200,22),mat(0x242a31));sideRoad.rotation.x=-Math.PI/2;sideRoad.position.y=.012;scene.add(sideRoad);
 function line(x,z,w,d){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(0xd8d5c5));m.rotation.x=-Math.PI/2;m.position.set(x,.025,z);scene.add(m)}
-for(let z=-280;z<280;z+=12){line(0,z,0.22,5);line(-5.5,z,0.12,3);line(5.5,z,0.12,3)}
-for(let x=-280;x<280;x+=12){line(x,0,5,.22);line(x,-5.5,3,.12);line(x,5.5,3,.12)}
+for(let z=-580;z<580;z+=12){line(0,z,0.22,5);line(-5.5,z,0.12,3);line(5.5,z,0.12,3)}
+for(let x=-580;x<580;x+=12){line(x,0,5,.22);line(x,-5.5,3,.12);line(x,5.5,3,.12)}
 // sidewalks and procedural blocks
 const buildingMeshes=[];
-for(let bx=-90;bx<=90;bx+=36)for(let bz=-90;bz<=90;bz+=36){
+for(let bx=-270;bx<=270;bx+=36)for(let bz=-270;bz<=270;bz+=36){
  if(Math.abs(bx)<24||Math.abs(bz)<24)continue;
  const h=22+Math.random()*75,w=18+Math.random()*9,d=18+Math.random()*9;
  const colors=[0x6e7d8b,0x8996a2,0x4b5968,0x9a9a9a,0x6a707a,0x3e5266,0x80766e];
@@ -68,22 +68,22 @@ const gloves=[];for(const side of [-1,1]){const glove=new THREE.Mesh(new THREE.S
 const boot1=new THREE.Mesh(new THREE.BoxGeometry(.35,.18,.48),red);boot1.position.set(-.23,.12,.13);player.add(boot1);const boot2=boot1.clone();boot2.position.x=.23;player.add(boot2);
 player.position.set(0,0,4);
 const ray=new THREE.Raycaster();let aimX=0,aimY=0;const targetUI=document.getElementById('target');const stateUI=document.getElementById('swingState');
-const keys={};let yaw=0,pitch=-.15,vel=new THREE.Vector3(),grounded=true,swing=null,rope=null,clock=new THREE.Clock(),mouseX=0,mouseY=0,started=false,airTime=0,acroTimer=0;
+const keys={};let yaw=0,pitch=0,vel=new THREE.Vector3(),grounded=true,swing=null,ropes=[],clock=new THREE.Clock(),mouseX=0,mouseY=0,started=false,airTime=0,acroTimer=0;
 const anchorMarker=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),new THREE.MeshBasicMaterial({color:0xff263d}));anchorMarker.visible=false;scene.add(anchorMarker);
-function setRope(a,b){if(rope)scene.remove(rope);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);rope=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xeeeeee}));scene.add(rope)}
-function clearRope(){if(rope){scene.remove(rope);rope=null}}
+function setRope(anchor){clearRope();for(const side of [-1,1]){const hand=player.localToWorld(new THREE.Vector3(side*.62,2.18,-.42));const geo=new THREE.BufferGeometry().setFromPoints([hand,anchor]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xf2f5ff}));scene.add(line);ropes.push(line);}}
+function clearRope(){for(const r of ropes)scene.remove(r);ropes=[];}
 function forward(){return new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw))}
 function cameraRay(){ray.setFromCamera(new THREE.Vector2(aimX,aimY),camera);return ray}
-function getAim(){let hits=cameraRay().intersectObjects(buildingMeshes,false);if(hits.length&&hits[0].distance<115)return hits[0].point;return null}
-function swingStart(){const p=getAim();if(!p)return;const chest=player.position.clone().add(new THREE.Vector3(0,1.62,0));const distance=p.distanceTo(chest);if(distance>150||distance<3)return;swing={anchor:p.clone(),length:Math.max(5,distance*.94),active:true};anchorMarker.position.copy(p);anchorMarker.visible=true;stateUI.textContent='Ağa tutunuyor';vel.add(forward().multiplyScalar(2.2));vel.y=Math.max(vel.y,1.8);setRope(chest,p);}
+function getAim(){let hits=cameraRay().intersectObjects(buildingMeshes,false);if(hits.length&&hits[0].distance<420)return hits[0].point;return null}
+function swingStart(){const p=getAim();if(!p)return;const chest=player.position.clone().add(new THREE.Vector3(0,1.62,0));const distance=p.distanceTo(chest);if(distance>420||distance<3)return;swing={anchor:p.clone(),length:Math.max(5,distance*.94),active:true};anchorMarker.position.copy(p);anchorMarker.visible=true;stateUI.textContent='Ağa tutunuyor';vel.add(forward().multiplyScalar(2.2));vel.y=Math.max(vel.y,1.8);setRope(p);}
 function swingEnd(){swing=null;anchorMarker.visible=false;clearRope();stateUI.textContent='Serbest'}
 window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('mousedown',e=>{if(!started)return;if(e.button===2)swingStart();if(e.button===0)swingEnd()});
+window.addEventListener('mousedown',e=>{if(!started||e.button!==0)return;e.preventDefault();swingStart();});
+window.addEventListener('mouseup',e=>{if(e.button===0&&swing)swingEnd();});
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&grounded){vel.y=9;grounded=false}if(e.code==='Space')e.preventDefault()});
 window.addEventListener('keyup',e=>keys[e.code]=false);
-window.addEventListener('mousemove',e=>{if(!started)return;if(document.pointerLockElement===renderer.domElement){yaw+=e.movementX*.0024;pitch-=e.movementY*.002;pitch=Math.max(-1.15,Math.min(.7,pitch));aimX=THREE.MathUtils.clamp(aimX+e.movementX/innerWidth*2,-.92,.92);aimY=THREE.MathUtils.clamp(aimY-e.movementY/innerHeight*2,-.88,.88);}else{aimX=e.clientX/innerWidth*2-1;aimY=1-e.clientY/innerHeight*2;}});
-renderer.domElement.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});
-document.getElementById('start').onclick=()=>{started=true;document.getElementById('intro').style.display='none';renderer.domElement.requestPointerLock()};
+window.addEventListener('mousemove',e=>{if(!started)return;yaw+=e.movementX*.0022;pitch+=e.movementY*.002;pitch=THREE.MathUtils.clamp(pitch,-.9,.85);aimX=e.clientX/innerWidth*2-1;aimY=1-e.clientY/innerHeight*2;});
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('intro').style.display='none';};
 const cars=[];for(let i=0;i<12;i++){let car=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),mat([0x223d75,0xb82b33,0xe0e0e0,0x171717,0x2e7765][i%5]));car.position.set((i%2? -7:7),.55,-100+i*18);scene.add(car);cars.push(car);let roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,1.8),mat(0x333a42));roof.position.y=.65;car.add(roof)}
 const pedestrians=[];for(let i=0;i<34;i++){let npc=new THREE.Group();let c=[0x3a5778,0x7c303b,0x4a6954,0xaaaaaa,0x332f47][i%5];let body=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.55,4,7),mat(c));body.position.y=1; npc.add(body);let hd=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),mat(0xc89b79));hd.position.y=1.65;npc.add(hd);npc.position.set((Math.random()>.5?1:-1)*(13+Math.random()*7),0,-120+Math.random()*240);scene.add(npc);pedestrians.push({obj:npc,dir:Math.random()>.5?1:-1,phase:Math.random()*6})}
 const phone=new THREE.Mesh(new THREE.BoxGeometry(.15,.25,.04),mat(0x101010));phone.position.set(.42,2.2,.35);player.add(phone);phone.visible=false;
@@ -92,13 +92,13 @@ function update(dt){
  const f=forward(),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let input=new THREE.Vector3();
  if(keys.KeyW)input.add(f);if(keys.KeyS)input.sub(f);if(keys.KeyD)input.add(right);if(keys.KeyA)input.sub(right);if(input.length())input.normalize();
  const speed=keys.ShiftLeft||keys.ShiftRight?17:9;
- if(swing){vel.add(input.clone().multiplyScalar(speed*dt*1.35));vel.y-=22*dt;vel.multiplyScalar(.999);player.position.add(vel.clone().multiplyScalar(dt));const chest=player.position.clone().add(new THREE.Vector3(0,1.62,0));for(let n=0;n<6;n++){const delta=chest.clone().sub(swing.anchor);const dist=delta.length();if(dist>.001){const radial=delta.clone().normalize();if(dist>swing.length){player.position.addScaledVector(radial,-(dist-swing.length));}const radialSpeed=vel.dot(radial);if(radialSpeed>0)vel.addScaledVector(radial,-radialSpeed);}}if(player.position.y<0){player.position.y=0;vel.y=Math.max(0,vel.y);swingEnd();grounded=true;}setRope(player.position.clone().add(new THREE.Vector3(0,1.62,0)),swing.anchor);stateUI.textContent='Sallanıyor';}
- else {vel.x=input.x*speed;vel.z=input.z*speed;vel.y-=20*dt;player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;grounded=true;}else grounded=false;}
- if(input.length()>0){player.rotation.y=yaw;legs[0].rotation.x=Math.sin(clock.elapsedTime*9)*.6;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;arms[0].rotation.z=-.28;arms[1].rotation.z=.28;}if(swing){arms[0].rotation.x=-1.1;arms[1].rotation.x=-.75;arms[0].rotation.z=-.5;arms[1].rotation.z=.5;gloves[0].position.set(-.82,2.18,-.25);gloves[1].position.set(.82,2.12,-.25);}else{gloves[0].position.set(-.62,1.34,-.12);gloves[1].position.set(.62,1.34,-.12);}
- if(!grounded){airTime+=dt;acroTimer+=dt; if(acroTimer>4+Math.random()*2){player.rotation.z=Math.sin(clock.elapsedTime*12)*.45;acroTimer=0;}phone.visible=airTime>3&&Math.random()<.005;}else{airTime=0;player.rotation.z=0;phone.visible=false}
- const desired=player.position.clone().add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch)*9,4+pitch*3,Math.cos(yaw)*Math.cos(pitch)*9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.6,0)));
+ if(swing){vel.add(input.clone().multiplyScalar(speed*dt*1.35));vel.y-=18*dt;vel.multiplyScalar(.9995);player.position.add(vel.clone().multiplyScalar(dt));const chest=player.position.clone().add(new THREE.Vector3(0,1.62,0));for(let n=0;n<6;n++){const delta=chest.clone().sub(swing.anchor);const dist=delta.length();if(dist>.001){const radial=delta.clone().normalize();if(dist>swing.length){player.position.addScaledVector(radial,-(dist-swing.length));}const radialSpeed=vel.dot(radial);if(radialSpeed>0)vel.addScaledVector(radial,-radialSpeed);}}if(player.position.y<0){player.position.y=0;vel.y=Math.max(0,vel.y);swingEnd();grounded=true;}setRope(swing.anchor);stateUI.textContent='Sallanıyor';}
+ else {if(grounded){vel.x=input.x*speed;vel.z=input.z*speed;vel.y-=20*dt;}else{vel.y-=5.2*dt;vel.y=Math.max(vel.y,-6);vel.x*=.999;vel.z*=.999;}player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;grounded=true;}else grounded=false;}
+ if(input.length()>0){player.rotation.y=-yaw;legs[0].rotation.x=Math.sin(clock.elapsedTime*9)*.6;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;arms[0].rotation.z=-.28;arms[1].rotation.z=.28;}if(swing){arms[0].rotation.x=-1.35;arms[1].rotation.x=-1.35;arms[0].rotation.z=-.72;arms[1].rotation.z=.72;gloves[0].position.set(-.62,2.18,-.42);gloves[1].position.set(.62,2.18,-.42);}else{gloves[0].position.set(-.62,1.34,-.12);gloves[1].position.set(.62,1.34,-.12);}
+ if(!grounded){airTime+=dt;acroTimer+=dt; if(acroTimer>3.8+Math.random()*1.8){player.rotation.x+=dt*Math.PI*2/.75;acroTimer=0;}phone.visible=airTime>3&&Math.random()<.005;}else{airTime=0;player.rotation.x=0;player.rotation.z=0;phone.visible=false}
+ const desired=player.position.clone().add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch)*9,1.6+Math.sin(pitch)*9,Math.cos(yaw)*Math.cos(pitch)*9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.6,0)));
  // aim target HUD
- ray.setFromCamera(new THREE.Vector2(aimX,aimY),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<115){const screen=hit.point.clone().project(camera);targetUI.style.display='block';targetUI.style.left=((screen.x+1)*.5*innerWidth)+'px';targetUI.style.top=((1-screen.y)*.5*innerHeight)+'px';}else targetUI.style.display='none';
+ ray.setFromCamera(new THREE.Vector2(aimX,aimY),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<420){const screen=hit.point.clone().project(camera);targetUI.style.display='block';targetUI.style.left=((screen.x+1)*.5*innerWidth)+'px';targetUI.style.top=((1-screen.y)*.5*innerHeight)+'px';}else targetUI.style.display='none';
  for(let i=0;i<cars.length;i++){cars[i].position.z+=dt*(i%2?12:-12);if(cars[i].position.z>120)cars[i].position.z=-120;if(cars[i].position.z<-120)cars[i].position.z=120}
  for(const p of pedestrians){p.obj.position.z+=Math.sin(clock.elapsedTime+p.phase)*dt*1.2;p.obj.position.x+=p.dir*dt*.25;if(Math.abs(p.obj.position.x)>22)p.dir*=-1}
 }
