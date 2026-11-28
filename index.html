@@ -55,7 +55,7 @@ const black=mat(0x10141b),red=mat(0xc20d26),darkred=mat(0x6b0817);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.8,4,8),black);torso.position.y=1.65;torso.castShadow=true;player.add(torso);
 const chest=new THREE.Mesh(new THREE.BoxGeometry(.75,.8,.14),red);chest.position.set(0,1.8,.48);player.add(chest);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),black);head.position.y=2.65;player.add(head);
-const eyeMat=new MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.15});
+const eyeMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.15});
 for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),eyeMat);eye.scale.set(.8,1.3,.3);eye.position.set(s*.15,2.68,.29);player.add(eye);}
 const limbParts=[];
 function limb(x,y,len,color){let o=new THREE.Mesh(new THREE.CapsuleGeometry(.18,len-.25,4,8),color);o.position.set(x,y,0);o.castShadow=true;player.add(o);limbParts.push(o);return o}
@@ -64,7 +64,7 @@ const boot1=new THREE.Mesh(new THREE.BoxGeometry(.35,.18,.48),red);boot1.positio
 player.position.set(0,0,4);
 const ray=new THREE.Raycaster();const targetUI=document.getElementById('target');const stateUI=document.getElementById('swingState');
 const keys={};let yaw=0,pitch=-.15,vel=new THREE.Vector3(),grounded=true,swing=null,rope=null,clock=new THREE.Clock(),mouseX=0,mouseY=0,started=false,airTime=0,acroTimer=0;
-const anchorMarker=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),new MeshBasicMaterial({color:0xff263d}));anchorMarker.visible=false;scene.add(anchorMarker);
+const anchorMarker=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),new THREE.MeshBasicMaterial({color:0xff263d}));anchorMarker.visible=false;scene.add(anchorMarker);
 function setRope(a,b){if(rope)scene.remove(rope);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);rope=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xeeeeee}));scene.add(rope)}
 function clearRope(){if(rope){scene.remove(rope);rope=null}}
 function forward(){return new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw))}
@@ -84,16 +84,16 @@ const pedestrians=[];for(let i=0;i<34;i++){let npc=new THREE.Group();let c=[0x3a
 const phone=new THREE.Mesh(new THREE.BoxGeometry(.15,.25,.04),mat(0x101010));phone.position.set(.42,2.2,.35);player.add(phone);phone.visible=false;
 function update(dt){
  if(!started){camera.position.set(0,5,14);camera.lookAt(0,1,0);return}
- const f=forward(),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let input=new Vector3();
+ const f=forward(),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let input=new THREE.Vector3();
  if(keys.KeyW)input.add(f);if(keys.KeyS)input.sub(f);if(keys.KeyD)input.add(right);if(keys.KeyA)input.sub(right);if(input.length())input.normalize();
  const speed=keys.ShiftLeft||keys.ShiftRight?17:9;
- if(swing){const to=swing.anchor.clone().sub(player.position);const dist=to.length();if(dist>swing.length){const radial=to.normalize();player.position.add(radial.multiplyScalar(dist-swing.length));vel.add(radial.multiplyScalar(-vel.dot(radial)));}vel.add(input.multiplyScalar(speed*dt*.85));vel.y-=16*dt;vel.multiplyScalar(.995);player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;swingEnd();grounded=true;}setRope(player.position.clone().add(new Vector3(0,2,0)),swing.anchor);stateUI.textContent='Sallanıyor';}
+ if(swing){const to=swing.anchor.clone().sub(player.position);const dist=to.length();if(dist>swing.length){const radial=to.normalize();player.position.add(radial.multiplyScalar(dist-swing.length));vel.add(radial.multiplyScalar(-vel.dot(radial)));}vel.add(input.multiplyScalar(speed*dt*.85));vel.y-=16*dt;vel.multiplyScalar(.995);player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;swingEnd();grounded=true;}setRope(player.position.clone().add(new THREE.Vector3(0,2,0)),swing.anchor);stateUI.textContent='Sallanıyor';}
  else {vel.x=input.x*speed;vel.z=input.z*speed;vel.y-=20*dt;player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;grounded=true;}else grounded=false;}
  if(input.length()>0){player.rotation.y=yaw;legs[0].rotation.x=Math.sin(clock.elapsedTime*9)*.6;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;}
  if(!grounded){airTime+=dt;acroTimer+=dt; if(acroTimer>4+Math.random()*2){player.rotation.z=Math.sin(clock.elapsedTime*12)*.45;acroTimer=0;}phone.visible=airTime>3&&Math.random()<.005;}else{airTime=0;player.rotation.z=0;phone.visible=false}
- const desired=player.position.clone().add(new Vector3(Math.sin(yaw)*Math.cos(pitch)*-9,4+pitch*3,Math.cos(yaw)*-9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new Vector3(0,1.6,0)));
+ const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*-9,4+pitch*3,Math.cos(yaw)*-9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.6,0)));
  // aim target HUD
- ray.setFromCamera(new Vector2(0,0),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<95){targetUI.style.display='block';targetUI.style.left='50%';targetUI.style.top='50%';}else targetUI.style.display='none';
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<95){targetUI.style.display='block';targetUI.style.left='50%';targetUI.style.top='50%';}else targetUI.style.display='none';
  for(let i=0;i<cars.length;i++){cars[i].position.z+=dt*(i%2?12:-12);if(cars[i].position.z>120)cars[i].position.z=-120;if(cars[i].position.z<-120)cars[i].position.z=120}
  for(const p of pedestrians){p.obj.position.z+=Math.sin(clock.elapsedTime+p.phase)*dt*1.2;p.obj.position.x+=p.dir*dt*.25;if(Math.abs(p.obj.position.x)>22)p.dir*=-1}
 }
