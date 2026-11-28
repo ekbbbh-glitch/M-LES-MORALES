@@ -59,7 +59,9 @@ const eyeMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,em
 for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),eyeMat);eye.scale.set(.8,1.3,.3);eye.position.set(s*.15,2.68,.29);player.add(eye);}
 const limbParts=[];
 function limb(x,y,len,color){let o=new THREE.Mesh(new THREE.CapsuleGeometry(.18,len-.25,4,8),color);o.position.set(x,y,0);o.castShadow=true;player.add(o);limbParts.push(o);return o}
-const legs=[limb(-.23,.65,.8,black),limb(.23,.65,.8,black)],arms=[limb(-.65,1.75,.65,black),limb(.65,1.75,.65,black)];
+const legs=[limb(-.23,.65,.8,black),limb(.23,.65,.8,black)],arms=[limb(-.65,1.75,.72,black),limb(.65,1.75,.72,black)];
+// Visible gloves and forearm details
+const gloves=[];for(const side of [-1,1]){const glove=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),red);glove.position.set(side*.78,1.34,.12);glove.castShadow=true;player.add(glove);gloves.push(glove);}
 const boot1=new THREE.Mesh(new THREE.BoxGeometry(.35,.18,.48),red);boot1.position.set(-.23,.12,.13);player.add(boot1);const boot2=boot1.clone();boot2.position.x=.23;player.add(boot2);
 player.position.set(0,0,4);
 const ray=new THREE.Raycaster();const targetUI=document.getElementById('target');const stateUI=document.getElementById('swingState');
@@ -69,14 +71,14 @@ function setRope(a,b){if(rope)scene.remove(rope);const geo=new THREE.BufferGeome
 function clearRope(){if(rope){scene.remove(rope);rope=null}}
 function forward(){return new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw))}
 function cameraRay(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray}
-function getAim(){let r=cameraRay();let hits=r.intersectObjects(buildingMeshes,false);if(hits.length){return hits[0].point}return null}
-function swingStart(){let p=getAim();if(!p)return;let distance=p.distanceTo(player.position);if(distance>95)return;swing={anchor:p.clone(),length:Math.max(7,distance*.72),active:true};anchorMarker.position.copy(p);anchorMarker.visible=true;stateUI.textContent='Ağa tutunuyor';vel.y+=2;setRope(player.position.clone().add(new THREE.Vector3(0,2,0)),p)}
+function getAim(){let hits=cameraRay().intersectObjects(buildingMeshes,false);if(hits.length&&hits[0].distance<115)return hits[0].point;return null}
+function swingStart(){const p=getAim();if(!p)return;const chest=player.position.clone().add(new THREE.Vector3(0,1.55,0));const distance=p.distanceTo(chest);if(distance>115)return;swing={anchor:p.clone(),length:Math.max(4,distance*.92),active:true};anchorMarker.position.copy(p);anchorMarker.visible=true;stateUI.textContent='Ağa tutunuyor';vel.add(new THREE.Vector3(0,2.5,0));setRope(chest,p);}
 function swingEnd(){swing=null;anchorMarker.visible=false;clearRope();stateUI.textContent='Serbest'}
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousedown',e=>{if(!started)return;if(e.button===2)swingStart();if(e.button===0)swingEnd()});
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&grounded){vel.y=9;grounded=false}if(e.code==='Space')e.preventDefault()});
 window.addEventListener('keyup',e=>keys[e.code]=false);
-window.addEventListener('mousemove',e=>{if(!started)return;if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch-=e.movementY*.002;pitch=Math.max(-1.25,Math.min(.65,pitch));}});
+window.addEventListener('mousemove',e=>{if(!started)return;if(document.pointerLockElement===renderer.domElement){yaw+=e.movementX*.0024;pitch-=e.movementY*.002;pitch=Math.max(-1.15,Math.min(.7,pitch));}});
 renderer.domElement.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});
 document.getElementById('start').onclick=()=>{started=true;document.getElementById('intro').style.display='none';renderer.domElement.requestPointerLock()};
 const cars=[];for(let i=0;i<12;i++){let car=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),mat([0x223d75,0xb82b33,0xe0e0e0,0x171717,0x2e7765][i%5]));car.position.set((i%2? -7:7),.55,-100+i*18);scene.add(car);cars.push(car);let roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,1.8),mat(0x333a42));roof.position.y=.65;car.add(roof)}
@@ -87,13 +89,13 @@ function update(dt){
  const f=forward(),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let input=new THREE.Vector3();
  if(keys.KeyW)input.add(f);if(keys.KeyS)input.sub(f);if(keys.KeyD)input.add(right);if(keys.KeyA)input.sub(right);if(input.length())input.normalize();
  const speed=keys.ShiftLeft||keys.ShiftRight?17:9;
- if(swing){const to=swing.anchor.clone().sub(player.position);const dist=to.length();if(dist>swing.length){const radial=to.normalize();player.position.add(radial.multiplyScalar(dist-swing.length));vel.add(radial.multiplyScalar(-vel.dot(radial)));}vel.add(input.multiplyScalar(speed*dt*.85));vel.y-=16*dt;vel.multiplyScalar(.995);player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;swingEnd();grounded=true;}setRope(player.position.clone().add(new THREE.Vector3(0,2,0)),swing.anchor);stateUI.textContent='Sallanıyor';}
+ if(swing){vel.add(input.clone().multiplyScalar(speed*dt*1.15));vel.y-=18*dt;vel.multiplyScalar(.998);player.position.add(vel.clone().multiplyScalar(dt));const chest=player.position.clone().add(new THREE.Vector3(0,1.55,0));for(let n=0;n<4;n++){const delta=chest.clone().sub(swing.anchor);const dist=delta.length();if(dist>.001){const correction=delta.multiplyScalar((dist-swing.length)/dist);player.position.sub(correction);const radial=correction.clone().normalize();const radialSpeed=vel.dot(radial);vel.sub(radial.multiplyScalar(radialSpeed));}}if(player.position.y<0){player.position.y=0;vel.y=Math.max(0,vel.y);swingEnd();grounded=true;}setRope(player.position.clone().add(new THREE.Vector3(0,1.55,0)),swing.anchor);stateUI.textContent='Sallanıyor';}
  else {vel.x=input.x*speed;vel.z=input.z*speed;vel.y-=20*dt;player.position.add(vel.clone().multiplyScalar(dt));if(player.position.y<0){player.position.y=0;vel.y=0;grounded=true;}else grounded=false;}
- if(input.length()>0){player.rotation.y=yaw;legs[0].rotation.x=Math.sin(clock.elapsedTime*9)*.6;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;}
+ if(input.length()>0){player.rotation.y=yaw;legs[0].rotation.x=Math.sin(clock.elapsedTime*9)*.6;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;arms[0].rotation.z=-.28;arms[1].rotation.z=.28;}if(swing){arms[0].rotation.x=-1.1;arms[1].rotation.x=-.75;arms[0].rotation.z=-.5;arms[1].rotation.z=.5;gloves[0].position.set(-.9,2.2,.28);gloves[1].position.set(.9,2.05,.28);}else{gloves[0].position.set(-.78,1.34,.12);gloves[1].position.set(.78,1.34,.12);}
  if(!grounded){airTime+=dt;acroTimer+=dt; if(acroTimer>4+Math.random()*2){player.rotation.z=Math.sin(clock.elapsedTime*12)*.45;acroTimer=0;}phone.visible=airTime>3&&Math.random()<.005;}else{airTime=0;player.rotation.z=0;phone.visible=false}
- const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*-9,4+pitch*3,Math.cos(yaw)*-9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.6,0)));
+ const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*9,4+pitch*3,Math.cos(yaw)*Math.cos(pitch)*9));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.6,0)));
  // aim target HUD
- ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<95){targetUI.style.display='block';targetUI.style.left='50%';targetUI.style.top='50%';}else targetUI.style.display='none';
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects(buildingMeshes,false)[0];if(hit&&hit.distance<115){const screen=hit.point.clone().project(camera);targetUI.style.display='block';targetUI.style.left=((screen.x+1)*.5*innerWidth)+'px';targetUI.style.top=((1-screen.y)*.5*innerHeight)+'px';}else targetUI.style.display='none';
  for(let i=0;i<cars.length;i++){cars[i].position.z+=dt*(i%2?12:-12);if(cars[i].position.z>120)cars[i].position.z=-120;if(cars[i].position.z<-120)cars[i].position.z=120}
  for(const p of pedestrians){p.obj.position.z+=Math.sin(clock.elapsedTime+p.phase)*dt*1.2;p.obj.position.x+=p.dir*dt*.25;if(Math.abs(p.obj.position.x)>22)p.dir*=-1}
 }
